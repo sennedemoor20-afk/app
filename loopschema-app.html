@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mijn Loopschema</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --bg2: #171717;
+    --bg3: #1e1e1e;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #f0ede6;
+    --text2: #8a8680;
+    --text3: #5a5753;
+    --accent: #c8f060;
+    --accent2: #a0c040;
+    --run: #60a8f0;
+    --strength: #f08060;
+    --rest: #6070a0;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; }
+
+  /* NAV */
+  nav {
+    display: flex; align-items: center; gap: 0;
+    padding: 0 2rem; height: 60px;
+    background: var(--bg2); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .nav-brand { font-family: 'DM Serif Display', serif; font-size: 1.1rem; color: var(--accent); margin-right: 2rem; white-space: nowrap; }
+  .nav-tabs { display: flex; gap: 4px; }
+  .nav-tab {
+    padding: 6px 16px; border-radius: 6px; border: none;
+    background: transparent; color: var(--text2); font-family: 'DM Sans', sans-serif;
+    font-size: 13px; cursor: pointer; transition: all 0.15s;
+  }
+  .nav-tab:hover { color: var(--text); background: var(--bg3); }
+  .nav-tab.active { background: var(--accent); color: #0f0f0f; font-weight: 500; }
+
+  /* PAGES */
+  .page { display: none; padding: 2rem; max-width: 1000px; margin: 0 auto; }
+  .page.active { display: block; }
+
+  /* CALENDAR PAGE */
+  .cal-header { margin-bottom: 2rem; }
+  .cal-header h1 { font-family: 'DM Serif Display', serif; font-size: 2rem; font-weight: 400; margin-bottom: 4px; }
+  .cal-header p { color: var(--text2); font-size: 14px; }
+
+  .phase-selector { display: flex; gap: 8px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .phase-btn {
+    padding: 6px 16px; border-radius: 20px; border: 1px solid var(--border2);
+    background: transparent; color: var(--text2); font-size: 13px; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; transition: all 0.15s;
+  }
+  .phase-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .phase-btn.active { background: var(--accent); color: #0f0f0f; border-color: var(--accent); font-weight: 500; }
+
+  .week-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-bottom: 2rem; }
+  .day-header { text-align: center; font-size: 11px; font-family: 'DM Mono', monospace; color: var(--text3); padding: 4px 0; letter-spacing: 0.05em; text-transform: uppercase; }
+  .day-cell {
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 10px 8px; min-height: 90px; cursor: pointer;
+    transition: border-color 0.15s, background 0.15s; position: relative;
+    background: var(--bg2);
+  }
+  .day-cell:hover { border-color: var(--border2); background: var(--bg3); }
+  .day-cell.today { border-color: var(--accent); }
+  .day-num { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--text3); margin-bottom: 6px; }
+  .day-type { font-size: 11px; font-weight: 500; padding: 2px 7px; border-radius: 4px; display: inline-block; margin-bottom: 4px; }
+  .day-type.run { background: rgba(96,168,240,0.15); color: var(--run); }
+  .day-type.strength { background: rgba(240,128,96,0.15); color: var(--strength); }
+  .day-type.rest { background: rgba(96,112,160,0.15); color: var(--rest); }
+  .day-desc { font-size: 11px; color: var(--text2); line-height: 1.4; }
+  .day-done { position: absolute; top: 8px; right: 8px; width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--border2); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 10px; transition: all 0.15s; }
+  .day-done.checked { background: var(--accent); border-color: var(--accent); color: #0f0f0f; }
+
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); }
+  .legend-dot { width: 8px; height: 8px; border-radius: 2px; }
+
+  /* PROGRESS BAR */
+  .progress-bar-wrap { background: var(--bg3); border-radius: 4px; height: 4px; margin-bottom: 2rem; overflow: hidden; }
+  .progress-bar-fill { background: var(--accent); height: 100%; border-radius: 4px; transition: width 0.4s; }
+  .progress-label { font-size: 12px; color: var(--text2); margin-bottom: 6px; display: flex; justify-content: space-between; }
+
+  /* EXERCISES PAGE */
+  .ex-header { margin-bottom: 2rem; }
+  .ex-header h1 { font-family: 'DM Serif Display', serif; font-size: 2rem; font-weight: 400; margin-bottom: 4px; }
+  .ex-header p { color: var(--text2); font-size: 14px; }
+
+  .ex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .ex-card {
+    background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius);
+    overflow: hidden; transition: border-color 0.15s, transform 0.15s; cursor: pointer;
+  }
+  .ex-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+  .ex-img {
+    width: 100%; height: 180px; object-fit: cover; object-position: top;
+    display: block; background: var(--bg3);
+  }
+  .ex-img-placeholder {
+    width: 100%; height: 180px; background: var(--bg3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2rem; color: var(--text3);
+  }
+  .ex-body { padding: 14px 16px; }
+  .ex-name { font-size: 15px; font-weight: 500; margin-bottom: 4px; color: var(--text); }
+  .ex-target { font-size: 11px; color: var(--accent); font-family: 'DM Mono', monospace; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 8px; }
+  .ex-sets { font-size: 13px; color: var(--text2); margin-bottom: 8px; }
+  .ex-tips { font-size: 12px; color: var(--text3); line-height: 1.5; }
+  .ex-expand { display: none; padding: 0 16px 14px; font-size: 13px; color: var(--text2); line-height: 1.6; border-top: 1px solid var(--border); margin-top: 8px; padding-top: 12px; }
+  .ex-card.open .ex-expand { display: block; }
+
+  /* MODAL */
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 200; align-items: center; justify-content: center; padding: 1rem; }
+  .modal-bg.open { display: flex; }
+  .modal { background: var(--bg2); border: 1px solid var(--border2); border-radius: var(--radius); max-width: 460px; width: 100%; padding: 1.5rem; position: relative; }
+  .modal h3 { font-family: 'DM Serif Display', serif; font-size: 1.3rem; font-weight: 400; margin-bottom: 12px; }
+  .modal-close { position: absolute; top: 14px; right: 14px; background: none; border: none; color: var(--text2); cursor: pointer; font-size: 18px; }
+  .modal-type { font-size: 12px; color: var(--text2); margin-bottom: 8px; }
+  .modal-items { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .modal-items li { background: var(--bg3); border-radius: 8px; padding: 10px 12px; font-size: 13px; color: var(--text2); }
+  .modal-items li strong { color: var(--text); display: block; margin-bottom: 2px; font-size: 13px; }
+
+  /* STATS STRIP */
+  .stats-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 2rem; }
+  .stat-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px 16px; }
+  .stat-val { font-family: 'DM Serif Display', serif; font-size: 1.8rem; color: var(--accent); line-height: 1; margin-bottom: 4px; }
+  .stat-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.05em; font-family: 'DM Mono', monospace; }
+
+  @media (max-width: 600px) {
+    .week-grid { grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .day-cell { padding: 6px 4px; min-height: 70px; }
+    .day-type { font-size: 9px; padding: 1px 4px; }
+    .day-desc { display: none; }
+    .stats-strip { grid-template-columns: repeat(3,1fr); }
+    nav { padding: 0 1rem; }
+    .page { padding: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">RunFit</div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('kalender')">Kalender</button>
+    <button class="nav-tab" onclick="showPage('oefeningen')">Oefeningen</button>
+  </div>
+</nav>
+
+<!-- KALENDER PAGE -->
+<div id="page-kalender" class="page active">
+  <div class="cal-header">
+    <h1>Mijn loopschema</h1>
+    <p>8-weken plan — vetverbranding & zijheupen</p>
+  </div>
+
+  <div class="stats-strip">
+    <div class="stat-card">
+      <div class="stat-val" id="stat-done">0</div>
+      <div class="stat-label">Trainingen gedaan</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="stat-km">0</div>
+      <div class="stat-label">km gelopen</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="stat-pct">0%</div>
+      <div class="stat-label">Schema voltooid</div>
+    </div>
+  </div>
+
+  <div class="progress-label">
+    <span>Voortgang 8 weken</span>
+    <span id="prog-label">0 / 40 trainingen</span>
+  </div>
+  <div class="progress-bar-wrap"><div class="progress-bar-fill" id="prog-fill" style="width:0%"></div></div>
+
+  <div class="phase-selector">
+    <button class="phase-btn active" onclick="showPhase(1,this)">Fase 1 — week 1–2</button>
+    <button class="phase-btn" onclick="showPhase(2,this)">Fase 2 — week 3–5</button>
+    <button class="phase-btn" onclick="showPhase(3,this)">Fase 3 — week 6–8</button>
+  </div>
+
+  <div class="week-grid" id="week-grid">
+    <div class="day-header">ma</div>
+    <div class="day-header">di</div>
+    <div class="day-header">wo</div>
+    <div class="day-header">do</div>
+    <div class="day-header">vr</div>
+    <div class="day-header">za</div>
+    <div class="day-header">zo</div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--run)"></div> Lopen</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--strength)"></div> Kracht</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--rest)"></div> Rust</div>
+  </div>
+</div>
+
+<!-- OEFENINGEN PAGE -->
+<div id="page-oefeningen" class="page">
+  <div class="ex-header">
+    <h1>Oefeningen</h1>
+    <p>Heup- & core-circuit — 3 rondes, 2–3× per week</p>
+  </div>
+  <div class="ex-grid" id="ex-grid"></div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-bg" id="modal" onclick="closeModal(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="document.getElementById('modal').classList.remove('open')">✕</button>
+    <div class="modal-type" id="modal-type"></div>
+    <h3 id="modal-title"></h3>
+    <ul class="modal-items" id="modal-items"></ul>
+  </div>
+</div>
+
+<script>
+const phases = {
+  1: [
+    { type:'run',      label:'Lopen',  desc:'4 km easy\n6:00/km',      km:4,  items:['Warming-up 5 min wandelen','4 km aan 6:00/km — conversatietempo','Cooling-down 5 min stretchen'] },
+    { type:'strength', label:'Kracht', desc:'Heup & core\n20 min',      km:0,  items:['Side-lying leg raises 3×20','Clamshells 3×20','Glute bridge 3×20','Russian twists 3×30'] },
+    { type:'rest',     label:'Rust',   desc:'Wandelen\nmag',            km:0,  items:['Actieve rust — wandeling 20–30 min optioneel','Rekken & strekken'] },
+    { type:'run',      label:'Lopen',  desc:'5 km easy\n5:45/km',      km:5,  items:['Warming-up 5 min','5 km aan 5:45/km','Cooling-down stretchen'] },
+    { type:'strength', label:'Kracht', desc:'Heup & core\n25 min',      km:0,  items:['Side-lying leg raises 3×20','Clamshells 3×20','Curtsy lunges 3×15','Hip abduction 3×20','Glute bridge 3×20'] },
+    { type:'run',      label:'Lopen',  desc:'6 km rustig\n5:50/km',     km:6,  items:['Warming-up 5 min','6 km lange duurloop aan 5:50/km','Cooling-down 10 min'] },
+    { type:'rest',     label:'Rust',   desc:'Volledig\nherstel',        km:0,  items:['Volledige rust','Foam roller optioneel'] },
+  ],
+  2: [
+    { type:'run',      label:'Lopen',  desc:'Intervals\n6×400m @ 5:00', km:4,  items:['Warming-up 10 min easy','6× 400m aan 5:00/km','1 min wandelen tussen elke herhaling','Cooling-down 10 min'] },
+    { type:'strength', label:'Kracht', desc:'Heup & core\n30 min',      km:0,  items:['Volledig circuit — zie oefeningen pagina','3 rondes, 45 sec rust tussen rondes'] },
+    { type:'run',      label:'Lopen',  desc:'6 km tempo\n5:20/km',      km:6,  items:['Warming-up 5 min','6 km aan 5:20/km — comfortabel lastig','Cooling-down stretchen'] },
+    { type:'rest',     label:'Rust',   desc:'Rust of\nwandelen',        km:0,  items:['Lichte wandeling 20 min optioneel'] },
+    { type:'strength', label:'Kracht', desc:'Heup & core\n30 min',      km:0,  items:['Volledig circuit','Sumo squats 3×20','Plank hip dips 3×30sec','Russian twists 3×30'] },
+    { type:'run',      label:'Lopen',  desc:'8 km duur\n5:40/km',       km:8,  items:['Warming-up 5 min','8 km lange duurloop aan 5:40/km — vetverbrandingszone','Cooling-down 10 min'] },
+    { type:'rest',     label:'Rust',   desc:'Volledig\nherstel',        km:0,  items:['Volledige rust','Foam roller of stretchen'] },
+  ],
+  3: [
+    { type:'run',      label:'Lopen',  desc:'Fartlek 7km\n5:00–6:00',   km:7,  items:['Warming-up 5 min','7 km fartlek: afwisselend 1 min snel (5:00/km) en 2 min rustig (6:00/km)','Cooling-down 10 min'] },
+    { type:'strength', label:'Kracht', desc:'Heup & core\n35 min',      km:0,  items:['Volledig circuit — 3 rondes','Verhoog herhalingen met 5 per oefening t.o.v. fase 2'] },
+    { type:'run',      label:'Lopen',  desc:'7 km tempo\n5:15/km',      km:7,  items:['Warming-up 5 min','7 km aan 5:15/km','Cooling-down stretchen'] },
+    { type:'rest',     label:'Rust',   desc:'Volledig\nherstel',        km:0,  items:['Volledige rust'] },
+    { type:'strength', label:'Kracht', desc:'Heup & core\n35 min',      km:0,  items:['Volledig circuit','Focus op gecontroleerde beweging, traag omlaag'] },
+    { type:'run',      label:'Lopen',  desc:'10 km duur\n5:35/km',      km:10, items:['Warming-up 5 min','10 km lange duurloop aan 5:35/km','Cooling-down 15 min stretchen'] },
+    { type:'rest',     label:'Rust',   desc:'Volledig\nherstel',        km:0,  items:['Volledige rust — goed gedaan!'] },
+  ]
+};
+
+const exercises = [
+  {
+    name: 'Side-lying leg raises',
+    target: 'Zijkant heupen',
+    sets: '3 × 20 herhalingen per kant',
+    tips: 'Lig op je zij, been volledig gestrekt. Hef het bovenste been tot ±45° en laat het traag zakken.',
+    expand: 'Houd je rug recht en je romp stabiel — de beweging komt enkel van je heup. Leg je hoofd op je arm voor stabiliteit. Doe beide kanten. Ideaal om de gluteus medius te isoleren, de spier die de buitenkant van je heup vormt.',
+    img: 'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?w=600&q=80',
+    imgAlt: 'Side-lying leg raise oefening'
+  },
+  {
+    name: 'Clamshells',
+    target: 'Gluteus medius',
+    sets: '3 × 20 herhalingen per kant',
+    tips: 'Lig op zij met gebogen knieën, voeten op elkaar. Open het bovenste been als een schelp.',
+    expand: 'Zorg dat je bekken niet meedraait — dat is de grootste fout. De beweging is klein maar krachtig. Voeten blijven de hele tijd samen. Je kunt een weerstandsband rond je knieën gebruiken voor extra intensiteit.',
+    img: 'https://images.unsplash.com/photo-1518611012118-696072aa579a?w=600&q=80',
+    imgAlt: 'Clamshell oefening'
+  },
+  {
+    name: 'Curtsy lunges',
+    target: 'Zijheupen + billen + quads',
+    sets: '3 × 15 herhalingen per kant',
+    tips: 'Staand, stap met één been schuin achter het andere (als een reverence). Zak gecontroleerd neer.',
+    expand: 'Houd je voorste knie boven je voet — niet naar binnen klappen. Romp rechtop. Deze oefening treft de zijheupen en billen op een unieke manier die gewone lunges niet bereiken. Houd een lichte voorwaartse kanteling van de romp voor meer bilactivatie.',
+    img: 'https://images.unsplash.com/photo-1534258936925-c58bed479fcb?w=600&q=80',
+    imgAlt: 'Curtsy lunge oefening'
+  },
+  {
+    name: 'Sumo squat',
+    target: 'Inner thigh + heupen + billen',
+    sets: '3 × 20 herhalingen',
+    tips: 'Brede stand met voeten ±45° uitgedraaid. Zak recht omlaag met rechte rug.',
+    expand: 'Knieën volgen de richting van je voeten — duw ze actief naar buiten als je omhoog komt. Houd je gewicht op je hielen. Deze oefening pakt de binnenkant van de dijen én de buitste heupen tegelijk aan.',
+    img: 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=600&q=80',
+    imgAlt: 'Sumo squat oefening'
+  },
+  {
+    name: 'Hip abduction (staand)',
+    target: 'Buitenkant heupen',
+    sets: '3 × 20 herhalingen per kant',
+    tips: 'Staand, been zijwaarts opheffen tot ±45°. Traag en gecontroleerd terug.',
+    expand: 'Houd je romp stabiel — niet mee kantelen als het been omhoog gaat. Gebruik een stoel of muur om je evenwicht te bewaren. De neergaande beweging (excentrisch) is minstens even belangrijk als het optillen. Tel 2 seconden omlaag.',
+    img: 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=600&q=80',
+    imgAlt: 'Staande hip abduction oefening'
+  },
+  {
+    name: 'Plank hip dips',
+    target: 'Obliques + core',
+    sets: '3 × 30 seconden',
+    tips: 'Onderarmplank positie. Draai je heupen afwisselend links en rechts naar de vloer.',
+    expand: 'Houd je core strak en je heupen in lijn met je schouders in de rustpositie. De beweging is gecontroleerd — geen slingeringen. Dit werkt de obliques (zijkant van de buik) intensief aan, wat bijdraagt aan een smallere taille.',
+    img: 'https://images.unsplash.com/photo-1549576490-b0b4831ef60a?w=600&q=80',
+    imgAlt: 'Plank hip dips oefening'
+  },
+  {
+    name: 'Glute bridge',
+    target: 'Billen + lage rug + heupflexoren',
+    sets: '3 × 20 herhalingen',
+    tips: 'Rugligging, voeten plat op de vloer, heupen omhoog duwen. Billen aanspannen bovenaan.',
+    expand: 'Houd je heupen 1 seconde vast bovenaan voor maximale activatie. Voeten op heupbreedte, knieën gebogen op ±90°. Duw door je hielen omhoog. Dit is een basisoefening voor de bilspieren en stabiliseert ook de lage rug.',
+    img: 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=600&q=80',
+    imgAlt: 'Glute bridge oefening'
+  },
+  {
+    name: 'Russian twists',
+    target: 'Obliques + taille',
+    sets: '3 × 30 herhalingen',
+    tips: 'Zit met licht achterover leunende romp, voeten van de vloer. Draai afwisselend links en rechts.',
+    expand: 'Houd je rug recht — niet inzakken. Handen samen voor je borst of een gewicht vasthouden voor extra moeilijkheidsgraad. De rotatie van de romp treft de obliques direct. Houd je voeten iets van de grond voor extra core-activatie.',
+    img: 'https://images.unsplash.com/photo-1516481265257-97e5f4bc50d5?w=600&q=80',
+    imgAlt: 'Russian twists oefening'
+  }
+];
+
+let currentPhase = 1;
+let done = {};
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+function showPhase(n, btn) {
+  currentPhase = n;
+  document.querySelectorAll('.phase-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderGrid();
+}
+
+function renderGrid() {
+  const grid = document.getElementById('week-grid');
+  // Remove old day cells (keep headers)
+  const cells = grid.querySelectorAll('.day-cell');
+  cells.forEach(c => c.remove());
+
+  const data = phases[currentPhase];
+  // render 2 weeks
+  for (let week = 0; week < 2; week++) {
+    data.forEach((day, i) => {
+      const id = `p${currentPhase}_w${week}_d${i}`;
+      const cell = document.createElement('div');
+      cell.className = 'day-cell';
+      cell.dataset.id = id;
+      cell.dataset.dayIndex = i;
+      cell.dataset.week = week;
+
+      const isDone = done[id];
+      cell.innerHTML = `
+        <div class="day-num">W${(currentPhase === 1 ? 0 : currentPhase === 2 ? 2 : 5) + week + 1} · ${['Ma','Di','Wo','Do','Vr','Za','Zo'][i]}</div>
+        <span class="day-type ${day.type}">${day.label}</span>
+        <div class="day-desc">${day.desc.replace('\n','<br>')}</div>
+        <div class="day-done ${isDone ? 'checked' : ''}" data-id="${id}" onclick="toggleDone(event,'${id}')">${isDone ? '✓' : ''}</div>
+      `;
+      cell.onclick = (e) => { if(!e.target.classList.contains('day-done')) openModal(day, i, week); };
+      grid.appendChild(cell);
+    });
+  }
+  updateStats();
+}
+
+function toggleDone(e, id) {
+  e.stopPropagation();
+  done[id] = !done[id];
+  const btn = document.querySelector(`.day-done[data-id="${id}"]`);
+  btn.classList.toggle('checked', done[id]);
+  btn.textContent = done[id] ? '✓' : '';
+  updateStats();
+  try { localStorage.setItem('runfit_done', JSON.stringify(done)); } catch(e){}
+}
+
+function updateStats() {
+  const total = Object.keys(done).length > 0 ? Object.values(done).length : 0;
+  const doneCount = Object.values(done).filter(Boolean).length;
+
+  // count km from done
+  let km = 0;
+  Object.entries(done).forEach(([id, isDone]) => {
+    if (!isDone) return;
+    const m = id.match(/p(\d)_w(\d)_d(\d)/);
+    if (!m) return;
+    const phase = parseInt(m[1]), day = parseInt(m[3]);
+    km += (phases[phase][day].km || 0);
+  });
+
+  const totalTrainings = 40;
+  const pct = Math.round((doneCount / totalTrainings) * 100);
+
+  document.getElementById('stat-done').textContent = doneCount;
+  document.getElementById('stat-km').textContent = km;
+  document.getElementById('stat-pct').textContent = pct + '%';
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-label').textContent = `${doneCount} / ${totalTrainings} trainingen`;
+}
+
+function openModal(day, i, week) {
+  document.getElementById('modal-type').textContent = ['Ma','Di','Wo','Do','Vr','Za','Zo'][i] + ' · Week ' + ((currentPhase===1?0:currentPhase===2?2:5)+week+1);
+  document.getElementById('modal-title').textContent = day.label + ' — ' + day.desc.replace('\n',' ');
+  const ul = document.getElementById('modal-items');
+  ul.innerHTML = day.items.map(it => `<li>${it}</li>`).join('');
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeModal(e) {
+  if (e.target.id === 'modal') document.getElementById('modal').classList.remove('open');
+}
+
+function renderExercises() {
+  const grid = document.getElementById('ex-grid');
+  grid.innerHTML = exercises.map((ex, i) => `
+    <div class="ex-card" id="excard-${i}" onclick="toggleEx(${i})">
+      <img class="ex-img" src="${ex.img}" alt="${ex.imgAlt}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+      <div class="ex-img-placeholder" style="display:none">💪</div>
+      <div class="ex-body">
+        <div class="ex-target">${ex.target}</div>
+        <div class="ex-name">${ex.name}</div>
+        <div class="ex-sets">${ex.sets}</div>
+        <div class="ex-tips">${ex.tips}</div>
+      </div>
+      <div class="ex-expand">${ex.expand}</div>
+    </div>
+  `).join('');
+}
+
+function toggleEx(i) {
+  const card = document.getElementById('excard-' + i);
+  card.classList.toggle('open');
+}
+
+// init
+try {
+  const saved = localStorage.getItem('runfit_done');
+  if (saved) done = JSON.parse(saved);
+} catch(e) {}
+
+renderGrid();
+renderExercises();
+updateStats();
+</script>
+</body>
+</html>
